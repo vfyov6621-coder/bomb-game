@@ -6,86 +6,165 @@
 <title>Обезвреживание бомбы</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#0a0a0a;color:#fff;font-family:'Courier New',monospace;overflow:hidden;height:100vh;width:100vw}
-#game-container{width:100vw;height:100vh;display:flex;justify-content:center;align-items:center}
-canvas{display:block}
-#role-selection{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);justify-content:center;align-items:center;flex-direction:column;z-index:100}
-#role-selection.active{display:flex}
-#role-selection h2{color:#ff4444;font-size:26px;margin-bottom:25px;text-transform:uppercase;letter-spacing:3px}
-.role-btn{background:#1a1a2e;border:2px solid #444;color:#fff;padding:18px 35px;margin:8px;font-size:16px;cursor:pointer;border-radius:8px;transition:all .3s;font-family:'Courier New',monospace;min-width:240px;text-align:center}
-.role-btn:hover{border-color:#ff4444;background:#2a1a2e;transform:scale(1.05)}
-.role-btn .desc{font-size:12px;color:#888;margin-top:6px}
-.role-btn.defuser{border-color:#44ff44}
-.role-btn.defuser:hover{background:#1a2e1a;border-color:#44ff44}
-#instructions-panel{display:none;position:fixed;top:20px;right:20px;width:320px;max-height:75vh;background:rgba(10,10,10,0.92);border:1px solid #444;border-radius:10px;padding:15px;z-index:50;overflow-y:auto;font-size:13px}
-#instructions-panel.active{display:block}
-#instructions-panel h3{color:#ffaa00;margin-bottom:12px;font-size:15px}
-.instruction-item{background:#1a1a2e;border:1px solid #333;border-radius:5px;padding:10px;margin-bottom:8px}
-.instruction-item .module-type{color:#ffaa00;font-weight:bold;margin-bottom:4px;font-size:12px}
-.instruction-item .module-text{color:#ccc;line-height:1.4}
-#status-bar{display:none;position:fixed;top:0;left:0;right:0;height:44px;background:rgba(0,0,0,0.85);border-bottom:2px solid #333;z-index:40;padding:0 15px;align-items:center;justify-content:space-between}
-#status-bar.active{display:flex}
-.timer{color:#44ff44;font-size:20px;font-weight:bold}
-.timer.warning{color:#ffaa00}
-.timer.danger{color:#ff4444;animation:blink .5s infinite}
-.strikes{color:#ff4444;font-size:16px}
-.info{color:#888;font-size:13px}
+body{background:#0a0a0a;color:#fff;font-family:'Courier New',monospace;overflow-x:hidden;min-height:100vh}
+.hidden{display:none!important}
+
+/* Auth screen */
+#auth-screen{position:fixed;top:0;left:0;right:0;bottom:0;background:linear-gradient(135deg,#0a0a0a,#1a0a2e);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200}
+#auth-screen h1{font-size:28px;color:#ff4444;margin-bottom:8px;letter-spacing:4px;text-transform:uppercase}
+#auth-screen .sub{color:#888;font-size:13px;margin-bottom:30px}
+.auth-form{background:#111122;border:1px solid #333;border-radius:12px;padding:25px;width:340px}
+.auth-form h3{color:#ffaa00;margin-bottom:15px;text-align:center;font-size:16px}
+.auth-form input{width:100%;padding:12px;margin-bottom:12px;background:#0a0a1a;border:1px solid #333;border-radius:6px;color:#fff;font-size:14px;font-family:'Courier New',monospace}
+.auth-form input:focus{outline:none;border-color:#ff4444}
+.auth-form button{width:100%;padding:12px;background:#ff4444;border:none;border-radius:6px;color:#fff;font-size:15px;cursor:pointer;font-family:'Courier New',monospace;font-weight:bold;transition:all .3s}
+.auth-form button:hover{background:#cc3333}
+.auth-form .link{color:#888;font-size:12px;text-align:center;margin-top:12px;cursor:pointer}
+.auth-form .link:hover{color:#ffaa00}
+.auth-form .error{color:#ff4444;font-size:12px;margin-bottom:10px;display:none}
+
+/* Game screen */
+#game-screen{display:flex;flex-direction:column;height:100vh}
+#top-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:#111122;border-bottom:2px solid #333;height:50px}
+#top-bar .title{color:#ff4444;font-size:16px;font-weight:bold;letter-spacing:2px}
+#top-bar .user{color:#888;font-size:12px}
+#top-bar .logout{color:#ff4444;font-size:12px;cursor:pointer}
+#top-bar .logout:hover{text-decoration:underline}
+
+/* Game phase */
+#game-phase{display:flex;flex:1;overflow:hidden}
+
+/* Main area (bomb canvas) */
+#main-area{flex:1;display:flex;flex-direction:column;position:relative}
+#canvas-container{flex:1;display:flex;justify-content:center;align-items:center;overflow:hidden}
+
+/* Side panel (instructions) */
+#side-panel{width:360px;background:#0e0e1a;border-left:2px solid #333;display:flex;flex-direction:column;overflow:hidden}
+#side-panel h3{padding:12px 15px;color:#ffaa00;font-size:14px;border-bottom:1px solid #333;display:flex;align-items:center;justify-content:space-between}
+#side-panel h3 .mode{color:#888;font-size:11px;font-weight:normal}
+#instructions-content{flex:1;overflow-y:auto;padding:12px}
+.instruction-item{background:#1a1a2e;border:1px solid #333;border-radius:6px;padding:12px;margin-bottom:10px}
+.instruction-item .mod-title{color:#ffaa00;font-weight:bold;font-size:12px;margin-bottom:5px}
+.instruction-item .mod-text{color:#ccc;font-size:13px;line-height:1.5}
+.instruction-item.resolved{border-color:#44ff44;background:#1a2a1a}
+.instruction-item.resolved .mod-title{color:#44ff44}
+.instruction-item.failed{border-color:#ff4444;background:#2a1a1a}
+
+/* Status bar */
+#status-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 20px;background:#0e0e1a;border-top:1px solid #333;height:45px;font-size:13px}
+#status-bar .timer{color:#44ff44;font-size:18px;font-weight:bold}
+#status-bar .timer.warning{color:#ffaa00}
+#status-bar .timer.danger{color:#ff4444;animation:blink .5s infinite}
+#status-bar .strikes{color:#ff4444}
+#status-bar .progress{color:#888}
 @keyframes blink{50%{opacity:0.3}}
-#waiting-room{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);justify-content:center;align-items:center;flex-direction:column;z-index:100}
-#waiting-room.active{display:flex}
-#waiting-room h2{color:#ffaa00;margin-bottom:15px}
-.loader{border:4px solid #333;border-top:4px solid #ffaa00;border-radius:50%;width:36px;height:36px;animation:spin 1s linear infinite;margin-bottom:15px}
-@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
-#ready-btn{background:#1a4a1a;border:2px solid #44ff44;color:#44ff44;padding:12px 35px;font-size:16px;cursor:pointer;border-radius:8px;margin-top:15px;font-family:'Courier New',monospace;transition:all .3s}
-#ready-btn:hover{background:#2a5a2a}
-#ready-btn.ready{background:#44ff44;color:#000}
-#game-over{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.92);justify-content:center;align-items:center;flex-direction:column;z-index:200}
+
+/* Role panel */
+#role-panel{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50}
+#role-panel.hidden{display:none}
+#role-panel h2{color:#ffaa00;font-size:24px;margin-bottom:20px;text-transform:uppercase;letter-spacing:3px}
+#role-panel .desc{color:#888;font-size:13px;margin-bottom:30px;text-align:center;max-width:400px}
+.role-btn{background:#1a1a2e;border:2px solid #444;color:#fff;padding:18px 40px;margin:8px;font-size:16px;cursor:pointer;border-radius:8px;transition:all .3s;font-family:'Courier New',monospace;min-width:260px;text-align:center}
+.role-btn:hover{transform:scale(1.05)}
+.role-btn.defuser{border-color:#44ff44}
+.role-btn.defuser:hover{background:#1a2e1a}
+.role-btn.expert{border-color:#ffaa00}
+.role-btn.expert:hover{background:#2a2a1a}
+
+/* Game over */
+#game-over{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.95);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:100}
 #game-over.active{display:flex}
-#game-over h1{font-size:42px;margin-bottom:15px}
+#game-over h1{font-size:48px;margin-bottom:15px}
 #game-over.win h1{color:#44ff44}
 #game-over.lose h1{color:#ff4444}
 #game-over p{color:#ccc;font-size:16px;margin-bottom:25px}
-.restart-btn{background:#444;border:none;color:#fff;padding:12px 25px;font-size:14px;cursor:pointer;border-radius:8px;font-family:'Courier New',monospace}
-#expert-chat{display:none;position:fixed;bottom:15px;left:20px;right:340px;z-index:50}
-#expert-chat.active{display:block}
-#expert-chat input{width:100%;padding:12px;background:rgba(10,10,10,0.9);border:1px solid #444;border-radius:6px;color:#fff;font-size:14px;font-family:'Courier New',monospace}
-#expert-chat input:focus{outline:none;border-color:#ffaa00}
+#game-over .btn{background:#444;border:none;color:#fff;padding:12px 30px;font-size:14px;cursor:pointer;border-radius:8px;font-family:'Courier New',monospace;margin:5px}
+#game-over .btn:hover{background:#666}
+
+/* Leaderboard */
+#leaderboard{position:fixed;bottom:70px;right:20px;background:rgba(0,0,0,0.85);border:1px solid #333;border-radius:8px;padding:12px;min-width:180px;z-index:30}
+#leaderboard h4{color:#ffaa00;font-size:12px;margin-bottom:8px}
+#leaderboard .entry{color:#aaa;font-size:11px;margin:2px 0}
+#leaderboard .entry.me{color:#44ff44}
+
+/* Toggle view button */
+#toggle-view{position:absolute;top:10px;right:10px;z-index:40;background:#222244;border:1px solid #444;color:#aaaacc;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:12px;font-family:'Courier New',monospace;transition:all .3s}
+#toggle-view:hover{background:#333366;border-color:#6666aa}
+
+/* Responsive */
+@media(max-width:800px){#side-panel{width:280px;font-size:12px}#role-panel .role-btn{min-width:200px;padding:14px 20px}}
 </style>
 </head>
 <body>
-<div id="game-container"></div>
-<div id="role-selection">
-  <h2>ВЫБЕРИТЕ РОЛЬ</h2>
-  <button class="role-btn defuser" onclick="selectRole('defuser')">САПЁР<div class="desc">Вы видите бомбу и обезвреживаете модули</div></button>
-  <button class="role-btn" onclick="selectRole('expert')">ЭКСПЕРТ<div class="desc">У вас инструкции, вы направляете сапёра</div></button>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <h1>ОБЕЗВРЕЖИВАНИЕ</h1>
+  <h1 style="font-size:22px;color:#ffaa00;margin-bottom:30px">БОМБЫ</h1>
+  <div class="auth-form" id="login-form">
+    <h3>ВХОД / РЕГИСТРАЦИЯ</h3>
+    <div class="error" id="auth-error"></div>
+    <input type="email" id="auth-email" placeholder="Email">
+    <input type="password" id="auth-password" placeholder="Пароль (мин. 6 символов)">
+    <button onclick="handleAuth()">Войти</button>
+    <div class="link" id="auth-toggle" onclick="toggleAuthMode()">Нет аккаунта? Зарегистрироваться</div>
+  </div>
 </div>
-<div id="waiting-room">
-  <div class="loader"></div>
-  <h2>Ожидание второго игрока...</h2>
-  <p style="color:#888;margin-bottom:8px">Комната: <span id="room-code">---</span></p>
-  <button id="ready-btn" onclick="toggleReady()">Готов</button>
+
+<!-- GAME SCREEN -->
+<div id="game-screen" class="hidden">
+  <div id="top-bar">
+    <div class="title">БОМБА</div>
+    <div class="user" id="user-info"></div>
+    <div class="logout" onclick="logout()">Выйти</div>
+  </div>
+
+  <div id="game-phase">
+    <div id="main-area">
+      <div id="canvas-container"></div>
+      <div id="role-panel">
+        <h2>ВЫБЕРИТЕ РОЛЬ</h2>
+        <p class="desc">Сапёр видит бомбу и обезвреживает модули.<br>Эксперт видит инструкции и подсказывает сапёру.</p>
+        <button class="role-btn defuser" onclick="startGame('defuser')">САПЁР</button>
+        <button class="role-btn expert" onclick="startGame('expert')">ЭКСПЕРТ</button>
+      </div>
+      <button id="toggle-view" class="hidden" onclick="toggleView()">Показать инструкции</button>
+    </div>
+    <div id="side-panel">
+      <h3>ИНСТРУКЦИИ <span class="mode" id="role-label">ЭКСПЕРТ</span></h3>
+      <div id="instructions-content">
+        <div style="color:#666;text-align:center;margin-top:40px;font-size:13px">Начните игру, чтобы увидеть инструкции</div>
+      </div>
+      <div id="status-bar">
+        <div class="timer" id="timer">05:00</div>
+        <div class="progress" id="progress">0/5 модулей</div>
+        <div class="strikes" id="strikes">Ошибки: 0/3</div>
+      </div>
+    </div>
+  </div>
 </div>
-<div id="status-bar">
-  <div class="info">Бомба: <span id="bomb-id">---</span></div>
-  <div class="timer" id="timer">05:00</div>
-  <div class="strikes" id="strikes">Ошибки: 0/3</div>
-</div>
-<div id="instructions-panel">
-  <h3>ИНСТРУКЦИИ</h3>
-  <div id="instructions-content"></div>
-</div>
-<div id="expert-chat">
-  <input type="text" id="chat-input" placeholder="Говорите сапёру, что делать..." onkeypress="if(event.key==='Enter')sendChat()">
-</div>
+
+<!-- GAME OVER -->
 <div id="game-over">
   <h1 id="result-title"></h1>
   <p id="result-message"></p>
-  <button class="restart-btn" onclick="location.reload()">Играть снова</button>
+  <div>
+    <button class="btn" onclick="location.reload()">Играть снова</button>
+  </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/colyseus.js@0.15.0/dist/colyseus.js"></script>
+
+<!-- LEADERBOARD -->
+<div id="leaderboard" class="hidden">
+  <h4>РЕЗУЛЬТАТЫ</h4>
+  <div id="leaderboard-entries"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
-<script src="src/network/connection.js"></script>
+<script src="src/auth/supabase.js"></script>
+<script src="src/game/Bomb.js"></script>
 <script src="src/scenes/BombScene.js"></script>
-<script src="src/game.js"></script>
+<script src="src/game/game.js"></script>
+<script src="src/main.js"></script>
 </body>
 </html>
